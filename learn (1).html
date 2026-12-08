@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="si">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>සංඛ්‍යා ඉගෙන ගනිමු</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Sinhala:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:'Noto Sans Sinhala',sans-serif;background:#eef6ff;color:#23204a;line-height:1.7}
+#top{position:sticky;top:0;background:#fff;padding:6px 16px;box-shadow:0 2px 6px #0001;z-index:2;font-weight:700;text-align:center}
+#bar{height:8px;background:#e6e4f4;border-radius:8px;overflow:hidden}
+#bar i{display:block;height:100%;width:0;background:#7c4dff;transition:width .4s}
+main{max-width:640px;margin:0 auto;padding:16px 16px 40vh}
+h1{text-align:center;color:#7c4dff;margin:8px 0}
+.ch{margin:28px 0 8px;padding:10px 16px;border-radius:14px;color:#fff;font-size:1.2rem;font-weight:800;background:var(--c)}
+.step{scroll-margin-bottom:10px;background:#fff;border-radius:18px;padding:18px;margin:12px 0;border-left:8px solid var(--c);scroll-margin-top:70px;text-align:center}
+.step p{margin:6px 0}
+.you{font-weight:800;color:var(--c)}
+.big{font-size:2.6rem;font-weight:800;margin:8px 0}
+.words{font-size:1.5rem;font-weight:800;margin:8px 0}
+button{font:inherit;font-weight:700;border:0;border-radius:12px;padding:10px 18px;background:#e9e6ff;color:#23204a;cursor:pointer;margin:4px}
+button.main{background:#2f6fed;color:#fff}
+button.yes{background:#1fa65a;color:#fff}
+button.no{background:#ffd5d6}
+button:disabled{cursor:default;opacity:.65}
+button.yes:disabled{opacity:1}
+button:focus-visible,input:focus-visible{outline:4px solid #ffc93c}
+.pad{display:grid;grid-template-columns:repeat(3,minmax(0,80px));gap:8px;justify-content:center;margin:10px 0}
+.pad button{margin:0;padding:10px 0;font-size:1.5rem;background:#ffd95e;box-shadow:0 3px 0 #0002;touch-action:manipulation}
+.pad button:active{transform:translateY(2px)}
+.options button{display:block;width:100%;margin:8px 0}
+input{font:inherit;font-size:1.6rem;width:100%;max-width:260px;text-align:center;padding:6px;border:3px solid var(--c,#7c4dff);border-radius:12px}
+.board{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;margin:10px 0}
+.col{border-radius:12px;padding:6px 2px;min-width:0;border:0;margin:0}
+.col small{display:block;font-size:.72rem;line-height:1.2;min-height:2.4em}
+.col b{display:block;font-size:2rem;background:#fff;border-radius:8px}
+.k0{background:#d9ccff}.k1{background:#ffd8a8}.k2{background:#b8d4ff}.k3{background:#b9ecc9}
+span.g0{color:#6a35e8}span.g1{color:#b85c00}span.g2{color:#1d57c9}span.g3{color:#147a42}
+.msg{font-weight:700;margin-top:8px;min-height:1em}
+.blocks{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;min-height:30px;margin:8px 0}
+.blocks i{width:22px;height:22px;border-radius:5px;background:#1fa65a}
+.slot{min-height:56px;border:3px dashed var(--c);border-radius:12px;padding:10px;font-weight:700}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}#bar i{transition:none}}
+/* "ඉදිරියට" බොත්තම සැමවිටම තිරයේ පහළින් පෙනේ */
+.step .next{display:block;position:sticky;bottom:10px;margin:10px auto 0;box-shadow:0 4px 14px #0005;z-index:1}
+/* පළල තිරයක (පරිගණක) කී පෑඩ් එක දකුණු පසින් */
+@media (min-width:600px){
+  .step.typing{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:20px;align-items:center;align-content:start}
+  .typing > *{grid-column:1}
+  .typing > .side{grid-column:2;grid-row:1 / span 3}
+  .typing > .msg,.typing > .next{grid-column:1 / -1}
+  .typing .pad{grid-template-columns:repeat(3,72px)}
+  .typing br{display:none}
+  .typing input{justify-self:center}
+}
+/* උස අඩු තිර */
+@media (max-height:760px){
+  body{line-height:1.45}
+  #top{padding:3px 16px}
+  .step{padding:10px 14px;margin:8px 0}
+  .step p{margin:3px 0}
+  .ch{margin:14px 0 6px;padding:6px 14px;font-size:1.05rem}
+  .big{font-size:2rem;margin:2px 0}
+  .words{font-size:1.25rem;margin:4px 0}
+  .col b{font-size:1.5rem}
+  .board{margin:6px 0}
+  button{padding:7px 16px}
+  .options button{margin:5px 0}
+  input{font-size:1.4rem;padding:3px}
+  .pad{gap:6px;margin:4px 0}
+  .pad button{padding:5px 0;font-size:1.25rem}
+}
+</style>
+</head>
+<body>
+<div id="top"><div id="where">සංඛ්‍යා ඉගෙන ගනිමු</div><div id="bar"><i></i></div></div>
+<main id="flow"></main>
+<script>
+// 0–999,999 සංඛ්‍යා සිංහල අකුරෙන් (ලක්ෂ ක්‍රමය)
+// වචන වෙනස් කිරීමට අවශ්‍ය නම් මෙම වගු පමණක් සංස්කරණය කරන්න.
+(function (root) {
+  const ONES = ['', 'එක', 'දෙක', 'තුන', 'හතර', 'පහ', 'හය', 'හත', 'අට', 'නවය'];
+  const TEENS = ['දහය', 'එකොළහ', 'දොළහ', 'දහතුන', 'දාහතර', 'පහළොව', 'දහසය', 'දහහත', 'දහඅට', 'දහනවය'];
+  const TENS = ['', '', 'විස්ස', 'තිහ', 'හතළිහ', 'පනහ', 'හැට', 'හැත්තෑව', 'අසූව', 'අනූව'];
+  const TENS_JOIN = ['', '', 'විසි', 'තිස්', 'හතළිස්', 'පනස්', 'හැට', 'හැත්තෑ', 'අසූ', 'අනූ'];
+
+  // "දහස්" / "ලක්ෂ" ට පෙර යෙදෙන ස්වරූප
+  const PRE_ONES = ['', 'එක්', 'දෙ', 'තුන්', 'හාර', 'පන්', 'හය', 'හත්', 'අට', 'නව'];
+  const PRE_TEENS = ['දස', 'එකොළොස්', 'දොළොස්', 'දහතුන්', 'දාහතර', 'පහළොස්', 'දහසය', 'දහහත්', 'දහඅට', 'දහනව'];
+
+  const HUNDREDS = ['', 'එකසිය', 'දෙසිය', 'තුන්සිය', 'හාරසිය', 'පන්සිය', 'හයසිය', 'හත්සිය', 'අටසිය', 'නවසිය'];
+
+  function underHundred(n) {
+    if (n < 10) return ONES[n];
+    if (n < 20) return TEENS[n - 10];
+    const t = Math.floor(n / 10), u = n % 10;
+    return u === 0 ? TENS[t] : TENS_JOIN[t] + ONES[u];
+  }
+
+  function prefix(n) { // 1–99
+    if (n < 10) return PRE_ONES[n];
+    if (n < 20) return PRE_TEENS[n - 10];
+    const t = Math.floor(n / 10), u = n % 10;
+    if (u === 0) return TENS_JOIN[t];
+    return TENS_JOIN[t] + PRE_ONES[u];
+  }
+
+  // වචන කොටස් (tiles) ලෙස
+  function parts(n) {
+    if (!Number.isInteger(n) || n < 0 || n > 999999) throw new RangeError('0–999999');
+    if (n === 0) return ['බිංදුව'];
+    const lakh = Math.floor(n / 100000);
+    const thou = Math.floor((n % 100000) / 1000);
+    const hund = Math.floor((n % 1000) / 100);
+    const rest = n % 100;
+    const out = [];
+    if (lakh) out.push(PRE_ONES[lakh] + 'ලක්ෂ' + (n % 100000 === 0 ? 'ය' : ''));
+    if (thou) out.push(prefix(thou) + (n % 1000 === 0 ? 'දහස' : 'දහස්'));
+    if (hund) out.push(HUNDREDS[hund] + (rest === 0 ? 'ය' : ''));
+    if (rest) out.push(underHundred(rest));
+    return out;
+  }
+
+  const api = { parts, words: (n) => parts(n).join(' ') };
+  if (typeof module !== 'undefined') module.exports = api; else root.SinhalaNumbers = api;
+})(this);
+
+</script>
+<script>
+const { words, parts } = SinhalaNumbers;
+const COLS = [[100000,'ලක්ෂ',0],[10000,'දස දහස්',1],[1000,'දහස්',1],[100,'සිය',2],[10,'දස',3],[1,'එක',3]];
+const fmt = (n) => n.toLocaleString('en-US');
+const flow = document.getElementById('flow');
+
+function coloured(n) {
+  const g = [Math.floor(n/100000), Math.floor(n%100000/1000), Math.floor(n%1000/100), n%100]
+    .map((x,i) => x ? i : -1).filter((i) => i >= 0);
+  return parts(n).map((p,i) => `<span class="g${g[i]}">${p}</span>`).join(' ');
+}
+function board(n, tap) {
+  const t = tap ? 'button' : 'div';
+  return `<div class="board">${COLS.slice(6 - String(n).length).map(([v,name,k]) =>
+    `<${t} class="col k${k}" data-v="${v}"><small>${name}</small><b>${Math.floor(n/v)%10}</b></${t}>`).join('')}</div>`;
+}
+const show = (n) => `<div class="big">${fmt(n)}</div>${board(n)}<div class="words">${coloured(n)}</div>`;
+
+// පියවර වර්ග
+const tell = (html) => ({ type:'tell', html });
+const count = () => ({ type:'count' });
+const tap = (n, v, q) => ({ type:'tap', n, v, q });
+const choose = (n, others) => ({ type:'choose', n, others });
+const make = (n, extra) => ({ type:'make', n, extra });
+const type = (n, hint) => ({ type:'type', n, hint });
+const explore = () => ({ type:'explore' });
+
+const CHAPTERS = [
+  { name:'1. එක, දස, සිය', color:'#1a8f4e', steps:[
+    tell(`<p>අපි සංඛ්‍යා ලියන්නේ <b>0 සිට 9</b> දක්වා ඉලක්කම් 10කිනි.</p><p>නවයට වඩා එකක් වැඩි වූ විට කුමක් වේද? බලමු.</p>`),
+    count(),
+    tell(`<p>එක 10ක් = <b>දස 1</b></p><p>දස 10ක් = <b>සිය 1</b></p><p>ඉලක්කමක අගය තීරණය වන්නේ එය <b>සිටින ස්ථානය</b> අනුවයි.</p>${show(352)}<p>සිය 3 → තුන්සිය<br>දස 5 සහ එක 2 → පනස්දෙක</p>`),
+    tap(352, 10, '<b>දස</b> ස්ථානයේ ඇති ඉලක්කම ඔබන්න.'),
+    choose(647, [674, 467, 746]),
+    type(825, 'අටසිය → සිය ස්ථානයට 8. විසිපහ → දසයට 2, එකට 5.'),
+  ]},
+  { name:'2. දහස්', color:'#2f6fed', steps:[
+    tell(`<p>සිය 10ක් = <b>දහස් 1</b></p><p>දහස් ස්ථානය සිය ස්ථානයට වම් පසින් ඇත. කොමාවක් යොදා එය වෙන් කරමු.</p>${show(4276)}<p>කියවන පිළිවෙළ: <b>දහස් → සිය → ඉතිරිය</b></p>`),
+    tap(4276, 1000, '<b>දහස්</b> ස්ථානයේ ඇති ඉලක්කම ඔබන්න.'),
+    make(5638, ['පන්සිය','අසූතුන']),
+    type(7194, 'හත්දහස් → 7. එකසිය → 1. අනූහතර → 94.'),
+  ]},
+  { name:'3. දස දහස්', color:'#b85c00', steps:[
+    tell(`<p>දහස් 10ක් = <b>දස දහසක්</b></p><p>කොමාවට වම් පසින් ඉලක්කම් <b>දෙකක්</b> ඇත්නම්, ඒ දෙක එකට කියවා "දහස්" කියන්න.</p>${show(25318)}<p><b>25</b>,318 → <span class="g1">විසිපන්දහස්</span></p>`),
+    choose(36452, [63452, 36542, 34652]),
+    make(48215, ['අසූහතරදහස්','එකසිය']),
+    type(62947, 'හැටදෙදහස් → 62. නවසිය → 9. හතළිස්හත → 47.'),
+  ]},
+  { name:'4. ලක්ෂ', color:'#6a35e8', steps:[
+    tell(`<p>දහස් 100ක් = <b>ලක්ෂ 1</b></p><p>ලක්ෂ ස්ථානය හයවන ස්ථානයයි.</p>${show(346215)}<p>කියවන පිළිවෙළ:<br><b>ලක්ෂ → දහස් → සිය → ඉතිරිය</b></p>`),
+    tap(346215, 100000, '<b>ලක්ෂ</b> ස්ථානයේ ඇති ඉලක්කම ඔබන්න.'),
+    make(572864, ['හත්ලක්ෂ','පනස්දෙදහස්']),
+    type(918352, 'නවලක්ෂ → 9. දහඅටදහස් → 18. තුන්සිය → 3. පනස්දෙක → 52.'),
+  ]},
+  { name:'5. බිංදුවේ කාර්යය', color:'#c2255c', steps:[
+    tell(`<p>බිංදුව <b>හිස් ස්ථානයක් රැක ගනී</b>.</p>${show(4007)}<p>සිය සහ දස නැත, එබැවින් ඒවා <b>කියන්නේ නැත</b>. නමුත් <b>0 ලිවිය යුතුයි</b>.</p><p>0 අමතක කළොත් 4,007 වෙනුවට 47 වේ!</p>`),
+    type(3050, 'තුන්දහස් → 3. සිය නැත → 0. පනහ → 50.'),
+    choose(20406, [24006, 20460, 2406]),
+    type(400507, 'හාරලක්ෂ → 4. දහස් නැත → 00. පන්සිය → 5. හත → 07.'),
+  ]},
+  { name:'6. ඔබම අත්හදා බලන්න', color:'#0b7285', steps:[
+    explore(),
+    tell(`<p class="words">මතක තබා ගන්න 🌟</p><p>1. ස්ථානය අනුව ඉලක්කමේ අගය වෙනස් වේ.</p><p>2. ලක්ෂ → දහස් → සිය → ඉතිරිය ලෙස කියවන්න.</p><p>3. හිස් ස්ථානයට 0 ලියන්න.</p>`),
+  ]},
+];
+
+const STEPS = CHAPTERS.flatMap((c, ci) => c.steps.map((s, si) => ({ ...s, ci, first: si === 0 })));
+let at = 0;
+
+function addStep(scroll) {
+  const s = STEPS[at], c = CHAPTERS[s.ci];
+  document.getElementById('where').textContent = c.name;
+  document.querySelector('#bar i').style.width = `${(at / STEPS.length) * 100}%`;
+  if (s.first) flow.insertAdjacentHTML('beforeend', `<div class="ch" style="--c:${c.color}">${c.name}</div>`);
+  const el = document.createElement('section');
+  el.className = 'step';
+  el.style.setProperty('--c', c.color);
+  flow.append(el);
+  render[s.type](el, s);
+  if (scroll) (s.first ? el.previousElementSibling : el).scrollIntoView({ block: 'start' });
+}
+
+// පියවර අවසන් වූ පසු පමණක් "ඉදිරියට" පෙන්වයි
+function done(el, label = 'ඉදිරියට ↓') {
+  const b = document.createElement('button');
+  b.className = 'main next';
+  b.textContent = label;
+  b.onclick = () => {
+    b.remove();
+    at++;
+    if (at < STEPS.length) return addStep(true);
+    document.querySelector('#bar i').style.width = '100%';
+    flow.insertAdjacentHTML('beforeend', `<section class="step" style="--c:#7c4dff"><p class="words">🎓 පාඩම අවසන්!</p><button class="main" onclick="location.reload()">මුල සිට නැවත</button></section>`);
+    flow.lastElementChild.scrollIntoView();
+  };
+  el.append(b);
+}
+
+// නිවැරදි/වැරදි පිළිතුරු: පළමු වර ඉඟියක්, දෙවන වර පිළිතුර පැහැදිලි කර ඉදිරියට
+function judge(el, ok, s, state, hint) {
+  const msg = el.querySelector('.msg');
+  if (ok) {
+    msg.innerHTML = `✅ හරි!${show(s.n)}`;
+  } else if (++state.wrong < 2) {
+    msg.innerHTML = `💡 නැවත බලන්න. ${hint}`;
+    return;
+  } else {
+    msg.innerHTML = `🤝 අපි එකට බලමු. නිවැරදි පිළිතුර:${show(s.n)}`;
+  }
+  el.querySelectorAll('button:not(.next), input').forEach((x) => (x.disabled = true));
+  done(el);
+}
+
+// තිරයේ කී පෑඩ් එක: input එකට පසුව එකතු කරයි
+function keypad(el) {
+  const input = el.querySelector('input');
+  const keys = [1,2,3,4,5,6,7,8,9,'C',0,'⌫'];
+  input.insertAdjacentHTML('afterend', `<div class="pad">${keys.map((k) =>
+    `<button type="button" data-k="${k}" aria-label="${k === 'C' ? 'සියල්ල මකන්න' : k === '⌫' ? 'එක් ඉලක්කමක් මකන්න' : k}">${k}</button>`).join('')}</div>`);
+  const side = document.createElement('div');
+  side.className = 'side';
+  side.append(el.querySelector('.pad'), el.querySelector('.check, .see'));
+  el.querySelector('.msg').before(side);
+  el.classList.add('typing');
+  el.querySelectorAll('[data-k]').forEach((b) => (b.onclick = () => {
+    const k = b.dataset.k;
+    if (k === 'C') input.value = '';
+    else if (k === '⌫') input.value = input.value.slice(0, -1);
+    else if (input.value.length < input.maxLength) input.value += k;
+  }));
+}
+
+const render = {
+  tell(el, s) { el.innerHTML = s.html; done(el, 'තේරුණා, ඉදිරියට ↓'); },
+
+  count(el) {
+    let n = 0;
+    el.innerHTML = `<p class="you">👉 ඔබේ වාරය: කොටු 10ක් වන තුරු බොත්තම ඔබන්න.</p><div class="blocks"></div><div class="big">0</div><button class="main add">+ එකක්</button><div class="msg"></div>`;
+    el.querySelector('.add').onclick = (e) => {
+      n++;
+      el.querySelector('.blocks').insertAdjacentHTML('beforeend', '<i></i>');
+      el.querySelector('.big').textContent = n;
+      if (n === 10) {
+        e.target.disabled = true;
+        el.querySelector('.msg').innerHTML = '✅ එක 10ක් එකතු වී <b>දස 1</b>ක් විය. ඒ නිසා 10 ලියන්නේ "දස 1, එක 0" ලෙසයි.';
+        done(el);
+      }
+    };
+  },
+
+  tap(el, s) {
+    const state = { wrong: 0 };
+    el.innerHTML = `<p class="you">👉 ${s.q}</p><div class="big">${fmt(s.n)}</div>${board(s.n, true)}<div class="msg"></div>`;
+    el.querySelectorAll('[data-v]').forEach((b) => (b.onclick = () =>
+      judge(el, Number(b.dataset.v) === s.v, s, state, 'තීරුවේ ඉහළ ඇති නම කියවන්න.')));
+  },
+
+  choose(el, s) {
+    const state = { wrong: 0 };
+    const opts = [s.n, ...s.others].sort(() => Math.random() - 0.5);
+    el.innerHTML = `<p class="you">👉 මෙම සංඛ්‍යාව කියවන්නේ කෙසේද?</p><div class="big">${fmt(s.n)}</div>
+      <div class="options">${opts.map((n) => `<button data-n="${n}">${words(n)}</button>`).join('')}</div><div class="msg"></div>`;
+    el.querySelectorAll('[data-n]').forEach((b) => (b.onclick = () => {
+      const ok = Number(b.dataset.n) === s.n;
+      b.className = ok ? 'yes' : 'no';
+      b.disabled = true;
+      judge(el, ok, s, state, 'වම් පස ඉලක්කමේ සිට එකින් එක බලන්න.');
+    }));
+  },
+
+  make(el, s) {
+    const state = { wrong: 0 };
+    const tiles = [...parts(s.n), ...s.extra].sort(() => Math.random() - 0.5);
+    let picked = [];
+    el.innerHTML = `<p class="you">👉 වචන පිළිවෙළට ඔබා මෙය අකුරෙන් ලියන්න.</p><div class="big">${fmt(s.n)}</div><div class="slot"></div>
+      <div>${tiles.map((t, i) => `<button data-i="${i}">${t}</button>`).join('')}</div>
+      <button class="clear">⌫ මකන්න</button><button class="main check">පරීක්ෂා කරන්න</button><div class="msg"></div>`;
+    const draw = () => {
+      el.querySelector('.slot').textContent = picked.map((i) => tiles[i]).join(' ');
+      el.querySelectorAll('[data-i]').forEach((b) => (b.disabled = picked.includes(Number(b.dataset.i))));
+    };
+    el.querySelectorAll('[data-i]').forEach((b) => (b.onclick = () => { picked.push(Number(b.dataset.i)); draw(); }));
+    el.querySelector('.clear').onclick = () => { picked.pop(); draw(); };
+    el.querySelector('.check').onclick = () => {
+      if (picked.length) judge(el, picked.map((i) => tiles[i]).join(' ') === words(s.n), s, state, 'ලක්ෂ → දහස් → සිය → ඉතිරිය යන පිළිවෙළ බලන්න.');
+    };
+  },
+
+  type(el, s) {
+    const state = { wrong: 0 };
+    el.innerHTML = `<p class="you">👉 මෙය ඉලක්කමෙන් ලියන්න.</p><div class="words">${words(s.n)}</div>
+      <input inputmode="none" maxlength="9" autocomplete="off" aria-label="පිළිතුර"><br><button class="main check">පරීක්ෂා කරන්න</button><div class="msg"></div>`;
+    keypad(el);
+    const input = el.querySelector('input');
+    const check = () => {
+      const raw = input.value.replace(/[,\s]/g, '');
+      if (!input.disabled && /^\d+$/.test(raw)) judge(el, raw === String(s.n), s, state, s.hint);
+    };
+    el.querySelector('.check').onclick = check;
+    input.onkeydown = (e) => { if (e.key === 'Enter') check(); };
+  },
+
+  explore(el) {
+    el.innerHTML = `<p class="you">👉 ඔබ කැමති ඕනෑම සංඛ්‍යාවක් (999,999 දක්වා) ලියන්න. මුලින් ඔබම කියවා, පසුව පිළිතුර බලන්න.</p>
+      <input inputmode="none" maxlength="6" autocomplete="off" aria-label="සංඛ්‍යාව"><br><button class="main see">බලන්න</button><div class="msg"></div>`;
+    keypad(el);
+    let ready = false;
+    el.querySelector('.see').onclick = () => {
+      const raw = el.querySelector('input').value.trim();
+      if (!/^[1-9]\d{0,5}$/.test(raw)) { el.querySelector('.msg').textContent = '1 සිට 999999 දක්වා ඉලක්කම් පමණක් ලියන්න.'; return; }
+      el.querySelector('.msg').innerHTML = show(Number(raw));
+      if (!ready) { ready = true; done(el); }
+    };
+  },
+};
+
+// ආරම්භක තිරය: ඕනෑම පරිච්ඡේදයකින් පටන් ගත හැක
+flow.innerHTML = `<h1>📘 සංඛ්‍යා ඉගෙන ගනිමු</h1><section class="step" style="--c:#7c4dff">
+  <p>999,999 දක්වා සංඛ්‍යා කියවීමට සහ ලිවීමට පියවරෙන් පියවර ඉගෙන ගනිමු.</p><p>පටන් ගන්නා තැන තෝරන්න:</p>
+  <div class="options">${CHAPTERS.map((c, i) => `<button data-c="${i}">${c.name}</button>`).join('')}</div></section>`;
+flow.querySelectorAll('[data-c]').forEach((b) => (b.onclick = () => {
+  flow.querySelectorAll('[data-c]').forEach((x) => (x.disabled = true));
+  at = STEPS.findIndex((s) => s.ci === Number(b.dataset.c));
+  addStep(true);
+}));
+</script>
+</body>
+</html>

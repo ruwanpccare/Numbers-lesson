@@ -1,8 +1,0 @@
-.board{display:grid;gap:4px;margin:12px 0}
-.col{display:flex;flex-direction:column;gap:4px;border-radius:12px;padding:6px 2px;background:var(--c);min-width:0}
-.col small{font-size:.7rem;font-weight:700;min-height:2.4em;line-height:1.2}
-.col b{font-size:2rem;background:#fff;border-radius:8px}
-.col button{padding:6px 0;background:#fff;color:var(--ink)}
-.col.g0{--c:#d9ccff}.col.g1{--c:#ffd8a8}.col.g2{--c:#b8d4ff}.col.g3{--c:#b9ecc9}
-span.g0{color:#6a35e8}span.g1{color:#b85c00}span.g2{color:#1d57c9}span.g3{color:#147a42}
-.pick{display:grid;gap:6px;justify-content:center;text-align:left;margin-bottom:14px}
